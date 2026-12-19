@@ -267,12 +267,16 @@ class _ToXml:
                 self._element_names[path] = value.__class__.__name__
                 for dataclass_field in fields(value):
                     new_path = self._child_path(path, dataclass_field.name)
-                    if self.include_field_info and dataclass_field.metadata:
-                        attributes = {k: v for k, v in dataclass_field.metadata.items() if k in self._FIELD_ATTRIBUTES}
-                        if attributes:
-                            field_repr = f'{value.__class__.__name__}.{dataclass_field.name}'
-                            self._fields_info[new_path] = (field_repr, FieldInfo(**attributes))
+                    self._collect_field_info(value, dataclass_field, new_path)
                     self._parse_data_structures(getattr(value, dataclass_field.name), new_path)
+
+    def _collect_field_info(self, value: DataclassInstance, dataclass_field: Field[Any], path: str) -> None:
+        if not (self.include_field_info and dataclass_field.metadata):
+            return
+        attributes = {k: v for k, v in dataclass_field.metadata.items() if k in self._FIELD_ATTRIBUTES}
+        if attributes:
+            field_repr = f'{value.__class__.__name__}.{dataclass_field.name}'
+            self._fields_info[path] = (field_repr, FieldInfo(**attributes))
 
     def _parse_model(self, value: BaseModel, path: str) -> None:
         with self._enter_container(value) as should_traverse:
